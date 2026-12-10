@@ -23,8 +23,8 @@ if (isProduction) {
 
 app.use(cors({
   origin: [
-    'http://localhost:5173',
-    'http://localhost:3001',
+    // 'http://localhost:5173',
+    // 'http://localhost:3001',
     'https://stellsi.onrender.com'
   ],
   credentials: true
