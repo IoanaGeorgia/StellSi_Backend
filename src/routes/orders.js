@@ -10,6 +10,10 @@ router.post("/", async (req, res) => {
 
     try {
         const sessionUserId = req.session?.user?.id || null;
+
+         if (!req.session || !req.session.user) {
+            return res.status(401).json({ message: "Neautorizat. Te rugăm să te autentifici." });
+        }
         
         const { totalSum, billingAddress, shippingAddress, items, voucherId } = req.body;
 

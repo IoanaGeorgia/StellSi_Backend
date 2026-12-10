@@ -1,4 +1,3 @@
-
 import express from 'express';
 import dotenv from 'dotenv';
 import { connectDB} from './config/db.js';
@@ -12,22 +11,27 @@ import session from 'express-session';
 import connectSessionSequelize from "connect-session-sequelize";
 import cors from 'cors';
 
-dotenv.config()
-
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
 
-
-app.use(express.json());
-
+if (isProduction) {
+  app.set('trust proxy', 1);
+}
 
 app.use(cors({
-  origin: 'https://stellsi.onrender.com',
+  origin: [
+    'http://localhost:5173',
+    'http://localhost:3001',
+    'https://stellsi.onrender.com'
+  ],
   credentials: true
 }));
 
-// this creates a session table in ur database automatocally
+app.use(express.json());
+
 const SequelizeStore = connectSessionSequelize(session.Store);
 
 const sessionStore = new SequelizeStore({
@@ -37,35 +41,30 @@ const sessionStore = new SequelizeStore({
   expiration: 24 * 60 * 60 * 1000
 });
 
-app.set('trust proxy', 1);
-
 app.use(
   session({
-    secret: process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET || 'secret_temp',
     resave: false,
     store: sessionStore,
     saveUninitialized: false,
     cookie: {
-      httpOnly: true, 
-      secure: true,
-      sameSite: 'none',
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
       maxAge: 1000 * 60 * 60 * 24 
     }
   })
 );
 
-  app.use('/api/stars', starsRouter);
-  app.use('/api/order', ordersRouter);
-  app.use('/api/auth', authRouter);
-  app.use('/api/user', userRouter);
-  app.use('/api/contact', contactRouter)
+app.use('/api/stars', starsRouter);
+app.use('/api/order', ordersRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/user', userRouter);
+app.use('/api/contact', contactRouter);
 
 const startServer = async () => {
   try {
-
     await connectDB();
-
-    // here we synch the database so the tables are like in modules
     await sequelize.sync({ force: false });
 
     app.listen(PORT, () => {
